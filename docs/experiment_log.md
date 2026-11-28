@@ -33,3 +33,12 @@ Matched-axis estimated-pose map previews and the trajectory visualization were g
 | Observation-weighted mean cluster-centroid distance | 0.206231 m |
 
 Representative clusters: TV (46 observations, 0.205 m mean deviation); TV (45, 0.184 m); chair (34, 0.226 m); chair (27, 0.308 m); keyboard (25, 0.225 m). These are spatially associated observations, **not independently validated object identities**. The statistics do not measure camera trajectory error or true 3D landmark accuracy, and the 0.6 m clustering threshold affects the output. Values were calculated locally using `tools/analyze_viewpoint_consistency.py` and shared via the saved JSON / terminal output; A compact summary has been committed as `docs/results/viewpoint_consistency_summary.json`; the full per-cluster JSON remains local.
+
+
+### Live monocular masking extension (28 November 2026; after classroom dataset presentation)
+
+The original classroom performance figures are from the recorded TUM RGB-D sequence, **not** this later live test. The live Android IP Webcam + YOLO26s-seg + custom C++ ORB-SLAM3 project runs at 960 × 540 and records separate YOLO, masked-input, ORB tracked-frame and 3D map videos. The demo uses a preliminary pinhole camera model, has no independent live-camera trajectory ground truth, and has not been used to report live ATE/RMSE.
+
+A repeatable synthetic extractor check used 1,203 features on an unmasked textured image (585 in the forbidden half), versus 618 with the mask and **zero** remaining in the forbidden half. This verifies the masking behavior but does not quantify tracking improvement. The available final live session contains 1,281 encoded YOLO frames and 1,281 SLAM-input-preview frames, versus 622 recorded frames in each C++ viewer video, all nominally written at 10 FPS. These unequal counts reflect unsynchronized recording paths; presentation retiming must not be interpreted as actual time synchronization. The earlier TUM map/ATE results remain unchanged.
+
+Implementation/run instructions: [live_monocular_demo.md](live_monocular_demo.md). The full modified C++ ORB-SLAM3 fork is still pending publication. 

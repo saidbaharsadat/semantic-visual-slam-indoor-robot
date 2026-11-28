@@ -1,3 +1,23 @@
+## Live Android-camera implementation (November 2026)
+
+**Update after the classroom presentation:** The classroom slides and the trajectory/point-cloud numbers below were based on the **recorded TUM RGB-D dataset**. Since then, the same research project has also been implemented as a **live monocular Android-camera prototype**. The new demonstration is qualitative and does not replace or re-measure the benchmark results.
+
+The live setup uses Android IP Webcam, OpenCV, YOLO26s-seg instance segmentation, a person-only dilated exclusion mask, and a separately modified C++ ORB-SLAM3 front end. The allowed-feature mask travels alongside each original 960 × 540 BGR frame and is applied before the ORB descriptors are computed. A Pangolin map viewer and current-frame feature window run alongside the YOLO/masked-input preview.
+
+**Verified implementation/evidence:**
+- Android-camera live acquisition and YOLO person-mask visualization.
+- Mask is sent to a C++ monocular ORB-SLAM3 receiver, not applied as permanent black pixels to the actual camera input.
+- A synthetic ORB extractor test produced 1,203 features without masking, 618 after masking, and **zero remaining features in the excluded region** (585 were previously in that region).
+- Four independent recordings: `live_yolo_detection.mp4`, `live_slam_input_preview.mp4`, `live_orbslam_tracking.mp4`, and `live_orbslam_3d_map.mp4`.
+- The final four-view video uses a 2 × 2 layout. It was aligned by session progress for presentation, **not** synchronized camera timestamps.
+
+**Important limitations:** the camera calibration is provisional; recorded video rates and tracking latency were not quantitatively validated; this is handheld monocular SLAM, **not** a robot-mounted or live RGB-D system. The full patched `ORB_SLAM3_person_mask_dev` fork is **not yet published**; the partial live-demo files cannot independently rebuild this extension with upstream ORB-SLAM3.
+
+**Instructions:** [Live-demo setup, execution and limitations](docs/live_monocular_demo.md). [Classroom/dataset experimental history](docs/experiment_log.md).
+
+
+---
+
 # Semantic Visual SLAM for Indoor Mobile Robot Perception
 
 An RGB-D robotic-vision research prototype integrating ORB-SLAM3 estimated camera poses, YOLO instance segmentation, depth-based semantic mapping, and person masking. An integrated experiment has been run locally on the TUM RGB-D `freiburg3_walking_xyz` sequence. This remains a dataset-based prototype, not a validated live robot system.

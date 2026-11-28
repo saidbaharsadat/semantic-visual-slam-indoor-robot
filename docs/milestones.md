@@ -75,3 +75,12 @@
 - Estimated-vs-ground-truth trajectory comparison published in `docs/images/`.
 - Demonstration video published as the `demo-2026-10` GitHub Release asset.
 - Remaining scientific limitation: initial ORB-SLAM3 ATE RMSE is 0.583 m; higher-accuracy localization and stronger semantic data association remain future work.
+
+
+## M8 — Live monocular dynamic-feature masking (prototype demonstrated, November 2026)
+- Implemented Android IP Webcam acquisition, YOLO26s-seg person-mask construction, and transmission of original RGB frames plus permitted-feature masks to a custom C++ monocular ORB-SLAM3 runner.
+- Modified the local C++ ORB-SLAM3 pipeline to exclude feature points in person regions before descriptor computation.
+- Captured four separate live demo videos, including detection, input mask preview, feature tracking and sparse map viewer.
+- Synthetic extractor test passed: 1,203 unmasked features, 618 masked features, no remaining features in the excluded half.
+
+**Current status:** The live demonstration exists, but calibrated live-camera localization accuracy, a controlled masked/unmasked tracker comparison, and timestamp-synchronized video capture remain **unverified**. The modified full C++ fork has not yet been published in this repository. This does not imply ROS 2 integration, metric 3D semantic mapping from the monocular feed, or physical robot deployment. See [live demonstration guide](live_monocular_demo.md).

@@ -1,3 +1,23 @@
+## Live Android-camera implementation (November 2026)
+
+**Update after the classroom presentation:** The classroom slides and the trajectory/point-cloud numbers below were based on the **recorded TUM RGB-D dataset**. Since then, the same research project has also been implemented as a **live monocular Android-camera prototype**. The new demonstration is qualitative and does not replace or re-measure the benchmark results.
+
+The live setup uses Android IP Webcam, OpenCV, YOLO26s-seg instance segmentation, a person-only dilated exclusion mask, and a separately modified C++ ORB-SLAM3 front end. The allowed-feature mask travels alongside each original 960 × 540 BGR frame and is applied before the ORB descriptors are computed. A Pangolin map viewer and current-frame feature window run alongside the YOLO/masked-input preview.
+
+**Verified implementation/evidence:**
+- Android-camera live acquisition and YOLO person-mask visualization.
+- Mask is sent to a C++ monocular ORB-SLAM3 receiver, not applied as permanent black pixels to the actual camera input.
+- A synthetic ORB extractor test produced 1,203 features without masking, 618 after masking, and **zero remaining features in the excluded region** (585 were previously in that region).
+- Four independent recordings: `live_yolo_detection.mp4`, `live_slam_input_preview.mp4`, `live_orbslam_tracking.mp4`, and `live_orbslam_3d_map.mp4`.
+- The final four-view video uses a 2 × 2 layout. It was aligned by session progress for presentation, **not** synchronized camera timestamps.
+
+**Important limitations:** the camera calibration is provisional; recorded video rates and tracking latency were not quantitatively validated; this is handheld monocular SLAM, **not** a robot-mounted or live RGB-D system. The full patched `ORB_SLAM3_person_mask_dev` fork is **not yet published**; the partial live-demo files cannot independently rebuild this extension with upstream ORB-SLAM3.
+
+**Instructions:** [Live-demo setup, execution and limitations](docs/live_monocular_demo.md). [Classroom/dataset experimental history](docs/experiment_log.md).
+
+
+---
+
 # Semantic Visual SLAM for Indoor Mobile Robot Perception
 
 An RGB-D robotic-vision research prototype integrating ORB-SLAM3 estimated camera poses, YOLO instance segmentation, depth-based semantic mapping, and person masking. An integrated experiment has been run locally on the TUM RGB-D `freiburg3_walking_xyz` sequence. This remains a dataset-based prototype, not a validated live robot system.
@@ -86,11 +106,10 @@ These remain **optional future extensions**; they are not claimed as implemented
 
 ## Remaining validation and optional extensions
 
-1. Publish reproducible matched-axis map figures and a trajectory visualization.
+1. Improve camera pose accuracy and evaluate on additional RGB-D sequences.
 2. Compare reconstruction quality more rigorously; person-point removal does not quantify map fidelity.
-3. Improve camera pose accuracy and evaluate on additional RGB-D sequences.
-4. Optional: feed dynamic masks back into the Visual SLAM tracking front-end.
-5. Optional: demonstrate ROS 2, Gazebo, live RGB-D camera, or a physical robot.
+3. Optional: feed dynamic masks back into the Visual SLAM tracking front-end.
+4. Optional: demonstrate ROS 2, Gazebo, live RGB-D camera, or a physical robot.
 
 ## Repository layout
 
@@ -179,6 +198,12 @@ The RGB-D ORB-SLAM3 example produced `CameraTrajectory.txt` and `KeyFrameTraject
 
 **Trajectory evaluation:** 826 matched poses after timestamp matching; rigidly aligned ATE RMSE **0.583068 m** (mean 0.512931 m, median 0.447341 m, maximum 1.178976 m). This is a functioning estimated-pose baseline, but it is **not** evidence of precise indoor localization.
 
+**Trajectory comparison**
+
+![ORB-SLAM3 estimated trajectory versus TUM ground truth](docs/images/trajectory_comparison.png)
+
+A separate configuration sensitivity run with `Camera.RGB: 0` produced an ATE RMSE of **0.764347 m** over the same 826 matched poses. This single run had higher error than the original run and does not establish a general preference for either setting. See [the trajectory metrics](docs/results/orbslam3_trajectory_metrics.json) and [the BGR sensitivity metrics](docs/results/orbslam3_bgr_sensitivity_metrics.json).
+
 | Estimated-pose experiment (frame step 15) | Unfiltered | Person-filtered |
 | --- | ---: | ---: |
 | Processed frames | 56 | 56 |
@@ -188,9 +213,22 @@ The RGB-D ORB-SLAM3 example produced `CameraTrajectory.txt` and `KeyFrameTraject
 
 Both runs include 73 person observations and 255 static-class observations. Person masking excluded **70,092 raw sampled points (27.89%)**. These are repeated detections, **not unique objects**. Point reduction alone does not establish a gain in map accuracy or SLAM localization stability.
 
+### Final estimated-pose map comparison
+
+The following matched-scale figures show the local ORB-SLAM3 estimated-pose experiment (56 sampled frames).
+
+**Unfiltered map**
+
+![ORB-SLAM3 unfiltered semantic map](docs/images/unfiltered_matched.png)
+
+**Person-filtered map**
+
+![ORB-SLAM3 person-filtered semantic map](docs/images/filtered_matched.png)
+
+
 **Preliminary viewpoint-consistency experiment:** same-class spatial clustering (0.6 m radius, minimum 3 observations per reported cluster) grouped **244 of 255 static observations into 13 repeated clusters**, with a **0.206231 m observation-weighted mean distance to cluster centroid**. Clusters are **not verified physical-object identities**; the metric depends on cluster thresholds and pose accuracy.
 
-These results were observed in a **local Windows 11 / Ubuntu 22.04 WSL2 run**. Large PLY outputs, weight files, trajectories and final figures remain on the local machine; GitHub Actions validation and public upload of final figures are separate steps.
+These results were observed in a **local Windows 11 / Ubuntu 22.04 WSL2 run**. Large PLY outputs, model weights, raw trajectories and per-frame files remain local. The matched-axis figures are now published below; compact machine-readable result summaries are committed under [`docs/results/`](docs/results/).
 
 **Reproduce semantic mapping after creating the ORB-SLAM3 trajectory** (from the repository root with the TUM dataset downloaded):
 
@@ -229,17 +267,21 @@ Dynamic-person filtering removed **68,090 raw 3D points (27.69%)** from the samp
 
 ![Top-down person-filtered semantic map](docs/images/tum_filtered_topdown.png)
 
-The figures above depict the **earlier benchmark-pose baseline**. They do **not** depict the 2026-10-19 estimated-pose experiment. For a fair local estimated-pose comparison, use fixed World X and Z axis limits:
+The figures above depict the **earlier benchmark-pose baseline**. They do **not** depict the 2026-10-19 estimated-pose experiment. The locally generated estimated-pose figures are currently pending upload to `docs/images/`: `unfiltered_matched.png`, `filtered_matched.png`, and `trajectory_comparison.png`. For a fair local estimated-pose comparison, use fixed World X and Z axis limits:
 
 ```bash
 python tools/render_map_preview.py --input ~/slam_data/orbslam3_results/final_unfiltered/semantic_map.ply --output ~/slam_data/orbslam3_results/unfiltered_matched.png --title 'ORB-SLAM3 Unfiltered Map' --xlim -5 5 --zlim 0 6
 python tools/render_map_preview.py --input ~/slam_data/orbslam3_results/final_filtered/semantic_map.ply --output ~/slam_data/orbslam3_results/filtered_matched.png --title 'ORB-SLAM3 Person-Filtered Map' --xlim -5 5 --zlim 0 6
 ```
 
-The full maps, CSV observations, and run metadata are generated locally or in the benchmark workflow; the matched-axis PNGs are not yet committed.
+The full maps, CSV observations, and raw trajectory files remain local. Machine-readable summaries for the measured local ORB-SLAM3 experiments are committed under [`docs/results/`](docs/results/). The three final estimated-pose PNGs and the demonstration MP4 are not yet uploaded.
 
 ## Current evidence
 
+- locally compiled and executed ORB-SLAM3 RGB-D trajectory estimation;
+- trajectory metrics and a separate BGR configuration sensitivity summary in `docs/results/`;
+- locally generated, matched-scale estimated-pose map comparisons and trajectory visualization (PNG upload still pending);
+- preliminary viewpoint-consistency metrics in `docs/results/viewpoint_consistency_summary.json`;
 - synchronized RGB-D benchmark processing;
 - YOLO object/person segmentation;
 - depth-based 3D object localization;
@@ -250,3 +292,7 @@ The full maps, CSV observations, and run metadata are generated locally or in th
 - reproducible benchmark workflow.
 
 See `docs/milestones.md` for the implementation roadmap and the separation between current work and future extensions.
+
+## Demonstration video
+
+The screen-recorded project demonstration is available as an asset in the [Semantic Visual SLAM Demonstration GitHub Release](https://github.com/saidbaharsadat/semantic-visual-slam-indoor-robot/releases/tag/demo-2026-10).

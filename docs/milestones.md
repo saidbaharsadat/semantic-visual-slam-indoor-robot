@@ -38,7 +38,7 @@
 
 **Evidence:** side-by-side qualitative comparison and map statistics.
 
-## M5 — ORB-SLAM3 baseline (measured; trajectory visualization pending)
+## M5 — ORB-SLAM3 baseline (measured; trajectory figure published)
 - Compile ORB-SLAM3.
 - Run the RGB-D TUM example.
 - Save `CameraTrajectory.txt`.
@@ -46,7 +46,7 @@
 
 **Evidence:** trajectory plot and ATE/RMSE.
 
-## M6 — SLAM + semantic map integration (mapped; qualitative review ongoing)
+## M6 — SLAM + semantic map integration (local experiment completed; map figures published)
 - Replace ground-truth poses with ORB-SLAM3 poses.
 - Rebuild filtered and unfiltered semantic maps.
 - Compare map quality and localization stability.
@@ -69,3 +69,18 @@
 - Mount the RGB-D camera on a mobile base.
 - Integrate pose/map data with ROS 2.
 - Demonstrate indoor robotic perception while moving.
+
+## Final presentation evidence (2026-10-21)
+- Matched-axis unfiltered and person-filtered map figures published in `docs/images/`.
+- Estimated-vs-ground-truth trajectory comparison published in `docs/images/`.
+- Demonstration video published as the `demo-2026-10` GitHub Release asset.
+- Remaining scientific limitation: initial ORB-SLAM3 ATE RMSE is 0.583 m; higher-accuracy localization and stronger semantic data association remain future work.
+
+
+## M8 — Live monocular dynamic-feature masking (prototype demonstrated, November 2026)
+- Implemented Android IP Webcam acquisition, YOLO26s-seg person-mask construction, and transmission of original RGB frames plus permitted-feature masks to a custom C++ monocular ORB-SLAM3 runner.
+- Modified the local C++ ORB-SLAM3 pipeline to exclude feature points in person regions before descriptor computation.
+- Captured four separate live demo videos, including detection, input mask preview, feature tracking and sparse map viewer.
+- Synthetic extractor test passed: 1,203 unmasked features, 618 masked features, no remaining features in the excluded half.
+
+**Current status:** The live demonstration exists, but calibrated live-camera localization accuracy, a controlled masked/unmasked tracker comparison, and timestamp-synchronized video capture remain **unverified**. The modified full C++ fork has not yet been published in this repository. This does not imply ROS 2 integration, metric 3D semantic mapping from the monocular feed, or physical robot deployment. See [live demonstration guide](live_monocular_demo.md).

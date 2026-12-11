@@ -27,3 +27,17 @@ results/*
 # ORB-SLAM3 outputs
 CameraTrajectory.txt
 KeyFrameTrajectory.txt
+
+# Local installation and operating-system metadata
+*.egg-info/
+*:Zone.Identifier
+.env
+.env.*
+
+# Native builds and local demo recordings
+build/
+build_*/
+*.so
+*.o
+live_demo/*.mp4
+live_demo/live_keyframes_tum.txt

@@ -1,0 +1,9 @@
+time_s,all_count,filtered_count,all_classes,filtered_classes
+0,1,1,chair,chair
+10,5,5,"laptop, laptop, laptop, laptop, keyboard","laptop, laptop, laptop, laptop, keyboard"
+20,10,10,"tv, laptop, mouse, keyboard, book, book, tv, book, bottle, keyboard","tv, laptop, mouse, keyboard, book, book, tv, book, bottle, keyboard"
+30,4,4,"tv, keyboard, laptop, chair","tv, keyboard, laptop, chair"
+40,1,1,tv,tv
+50,8,8,"laptop, tv, mouse, keyboard, bottle, book, book, book","laptop, tv, mouse, keyboard, bottle, book, book, book"
+60,1,1,person,person
+70,1,1,person,person

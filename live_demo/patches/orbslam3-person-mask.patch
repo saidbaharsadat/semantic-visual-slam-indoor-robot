@@ -1,0 +1,498 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -12,21 +12,10 @@
+ set(CMAKE_C_FLAGS_RELEASE "${CMAKE_C_FLAGS_RELEASE} -march=native")
+ set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -march=native")
+
+-# Check C++11 or C++0x support
+-include(CheckCXXCompilerFlag)
+-CHECK_CXX_COMPILER_FLAG("-std=c++11" COMPILER_SUPPORTS_CXX11)
+-CHECK_CXX_COMPILER_FLAG("-std=c++0x" COMPILER_SUPPORTS_CXX0X)
+-if(COMPILER_SUPPORTS_CXX11)
+-   set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++11")
+-   add_definitions(-DCOMPILEDWITHC11)
+-   message(STATUS "Using flag -std=c++11.")
+-elseif(COMPILER_SUPPORTS_CXX0X)
+-   set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++0x")
+-   add_definitions(-DCOMPILEDWITHC0X)
+-   message(STATUS "Using flag -std=c++0x.")
+-else()
+-   message(FATAL_ERROR "The compiler ${CMAKE_CXX_COMPILER} has no C++11 support. Please use a different C++ compiler.")
+-endif()
++# Use C++17 for Pangolin compatibility
++set(CMAKE_CXX_STANDARD 17)
++set(CMAKE_CXX_STANDARD_REQUIRED ON)
++set(CMAKE_CXX_EXTENSIONS OFF)
+
+ LIST(APPEND CMAKE_MODULE_PATH ${PROJECT_SOURCE_DIR}/cmake_modules)
+
+@@ -388,3 +377,14 @@
+             Examples_old/Stereo-Inertial/stereo_inertial_realsense_D435i.cc)
+     target_link_libraries(stereo_inertial_realsense_D435i_old ${PROJECT_NAME})
+ endif()
++
++# Live person-mask receiver and deterministic extractor check.
++add_executable(live_masked_mono person_mask_tests/live_masked_mono.cc)
++target_link_libraries(live_masked_mono ${PROJECT_NAME})
++set_target_properties(live_masked_mono PROPERTIES
++    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
++
++add_executable(test_extractor_mask person_mask_tests/test_extractor_mask.cc)
++target_link_libraries(test_extractor_mask ${PROJECT_NAME})
++set_target_properties(test_extractor_mask PROPERTIES
++    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+diff --git a/include/Frame.h b/include/Frame.h
+--- a/include/Frame.h
++++ b/include/Frame.h
+@@ -62,16 +62,16 @@
+     Frame(const cv::Mat &imLeft, const cv::Mat &imRight, const double &timeStamp, ORBextractor* extractorLeft, ORBextractor* extractorRight, ORBVocabulary* voc, cv::Mat &K, cv::Mat &distCoef, const float &bf, const float &thDepth, GeometricCamera* pCamera,Frame* pPrevF = static_cast<Frame*>(NULL), const IMU::Calib &ImuCalib = IMU::Calib());
+
+     // Constructor for RGB-D cameras.
+-    Frame(const cv::Mat &imGray, const cv::Mat &imDepth, const double &timeStamp, ORBextractor* extractor,ORBVocabulary* voc, cv::Mat &K, cv::Mat &distCoef, const float &bf, const float &thDepth, GeometricCamera* pCamera,Frame* pPrevF = static_cast<Frame*>(NULL), const IMU::Calib &ImuCalib = IMU::Calib());
++    Frame(const cv::Mat &imGray, const cv::Mat &imDepth, const double &timeStamp, ORBextractor* extractor,ORBVocabulary* voc, cv::Mat &K, cv::Mat &distCoef, const float &bf, const float &thDepth, GeometricCamera* pCamera,Frame* pPrevF = static_cast<Frame*>(NULL), const IMU::Calib &ImuCalib = IMU::Calib(), const cv::Mat &allowedMask = cv::Mat());
+
+     // Constructor for Monocular cameras.
+-    Frame(const cv::Mat &imGray, const double &timeStamp, ORBextractor* extractor,ORBVocabulary* voc, GeometricCamera* pCamera, cv::Mat &distCoef, const float &bf, const float &thDepth, Frame* pPrevF = static_cast<Frame*>(NULL), const IMU::Calib &ImuCalib = IMU::Calib());
++    Frame(const cv::Mat &imGray, const double &timeStamp, ORBextractor* extractor,ORBVocabulary* voc, GeometricCamera* pCamera, cv::Mat &distCoef, const float &bf, const float &thDepth, Frame* pPrevF = static_cast<Frame*>(NULL), const IMU::Calib &ImuCalib = IMU::Calib(), const cv::Mat &allowedMask = cv::Mat());
+
+     // Destructor
+     // ~Frame();
+
+     // Extract ORB on the image. 0 for left image and 1 for right image.
+-    void ExtractORB(int flag, const cv::Mat &im, const int x0, const int x1);
++    void ExtractORB(int flag, const cv::Mat &im, const int x0, const int x1, const cv::Mat &allowedMask = cv::Mat());
+
+     // Compute Bag of Words representation.
+     void ComputeBoW();
+diff --git a/include/Tracking.h b/include/Tracking.h
+--- a/include/Tracking.h
++++ b/include/Tracking.h
+@@ -70,8 +70,8 @@
+
+     // Preprocess the input and call Track(). Extract features and performs stereo matching.
+     Sophus::SE3f GrabImageStereo(const cv::Mat &imRectLeft,const cv::Mat &imRectRight, const double &timestamp, string filename);
+-    Sophus::SE3f GrabImageRGBD(const cv::Mat &imRGB,const cv::Mat &imD, const double &timestamp, string filename);
+-    Sophus::SE3f GrabImageMonocular(const cv::Mat &im, const double &timestamp, string filename);
++    Sophus::SE3f GrabImageRGBD(const cv::Mat &imRGB,const cv::Mat &imD, const double &timestamp, string filename, const cv::Mat &allowedMask = cv::Mat());
++    Sophus::SE3f GrabImageMonocular(const cv::Mat &im, const double &timestamp, string filename, const cv::Mat &allowedMask = cv::Mat());
+
+     void GrabImuData(const IMU::Point &imuMeasurement);
+
+diff --git a/include/System.h b/include/System.h
+--- a/include/System.h
++++ b/include/System.h
+@@ -113,12 +113,12 @@
+     // Input image: RGB (CV_8UC3) or grayscale (CV_8U). RGB is converted to grayscale.
+     // Input depthmap: Float (CV_32F).
+     // Returns the camera pose (empty if tracking fails).
+-    Sophus::SE3f TrackRGBD(const cv::Mat &im, const cv::Mat &depthmap, const double &timestamp, const vector<IMU::Point>& vImuMeas = vector<IMU::Point>(), string filename="");
++    Sophus::SE3f TrackRGBD(const cv::Mat &im, const cv::Mat &depthmap, const double &timestamp, const vector<IMU::Point>& vImuMeas = vector<IMU::Point>(), string filename="", const cv::Mat &allowedMask = cv::Mat());
+
+     // Proccess the given monocular frame and optionally imu data
+     // Input images: RGB (CV_8UC3) or grayscale (CV_8U). RGB is converted to grayscale.
+     // Returns the camera pose (empty if tracking fails).
+-    Sophus::SE3f TrackMonocular(const cv::Mat &im, const double &timestamp, const vector<IMU::Point>& vImuMeas = vector<IMU::Point>(), string filename="");
++    Sophus::SE3f TrackMonocular(const cv::Mat &im, const double &timestamp, const vector<IMU::Point>& vImuMeas = vector<IMU::Point>(), string filename="", const cv::Mat &allowedMask = cv::Mat());
+
+
+     // This stops local mapping thread (map building) and performs only camera tracking.
+diff --git a/src/Frame.cc b/src/Frame.cc
+--- a/src/Frame.cc
++++ b/src/Frame.cc
+@@ -119,8 +119,8 @@
+ #ifdef REGISTER_TIMES
+     std::chrono::steady_clock::time_point time_StartExtORB = std::chrono::steady_clock::now();
+ #endif
+-    thread threadLeft(&Frame::ExtractORB,this,0,imLeft,0,0);
+-    thread threadRight(&Frame::ExtractORB,this,1,imRight,0,0);
++    thread threadLeft(&Frame::ExtractORB,this,0,imLeft,0,0,cv::Mat());
++    thread threadRight(&Frame::ExtractORB,this,1,imRight,0,0,cv::Mat());
+     threadLeft.join();
+     threadRight.join();
+ #ifdef REGISTER_TIMES
+@@ -197,7 +197,7 @@
+     AssignFeaturesToGrid();
+ }
+
+-Frame::Frame(const cv::Mat &imGray, const cv::Mat &imDepth, const double &timeStamp, ORBextractor* extractor,ORBVocabulary* voc, cv::Mat &K, cv::Mat &distCoef, const float &bf, const float &thDepth, GeometricCamera* pCamera,Frame* pPrevF, const IMU::Calib &ImuCalib)
++Frame::Frame(const cv::Mat &imGray, const cv::Mat &imDepth, const double &timeStamp, ORBextractor* extractor,ORBVocabulary* voc, cv::Mat &K, cv::Mat &distCoef, const float &bf, const float &thDepth, GeometricCamera* pCamera,Frame* pPrevF, const IMU::Calib &ImuCalib, const cv::Mat &allowedMask)
+     :mpcpi(NULL),mpORBvocabulary(voc),mpORBextractorLeft(extractor),mpORBextractorRight(static_cast<ORBextractor*>(NULL)),
+      mTimeStamp(timeStamp), mK(K.clone()), mK_(Converter::toMatrix3f(K)),mDistCoef(distCoef.clone()), mbf(bf), mThDepth(thDepth),
+      mImuCalib(ImuCalib), mpImuPreintegrated(NULL), mpPrevFrame(pPrevF), mpImuPreintegratedFrame(NULL), mpReferenceKF(static_cast<KeyFrame*>(NULL)), mbIsSet(false), mbImuPreintegrated(false),
+@@ -219,7 +219,7 @@
+ #ifdef REGISTER_TIMES
+     std::chrono::steady_clock::time_point time_StartExtORB = std::chrono::steady_clock::now();
+ #endif
+-    ExtractORB(0,imGray,0,0);
++    ExtractORB(0,imGray,0,0,allowedMask);
+ #ifdef REGISTER_TIMES
+     std::chrono::steady_clock::time_point time_EndExtORB = std::chrono::steady_clock::now();
+
+@@ -286,7 +286,8 @@
+ }
+
+
+-Frame::Frame(const cv::Mat &imGray, const double &timeStamp, ORBextractor* extractor,ORBVocabulary* voc, GeometricCamera* pCamera, cv::Mat &distCoef, const float &bf, const float &thDepth, Frame* pPrevF, const IMU::Calib &ImuCalib)
++// PERSON_MASK_MONO_FRAME_V1
++Frame::Frame(const cv::Mat &imGray, const double &timeStamp, ORBextractor* extractor,ORBVocabulary* voc, GeometricCamera* pCamera, cv::Mat &distCoef, const float &bf, const float &thDepth, Frame* pPrevF, const IMU::Calib &ImuCalib, const cv::Mat &allowedMask)
+     :mpcpi(NULL),mpORBvocabulary(voc),mpORBextractorLeft(extractor),mpORBextractorRight(static_cast<ORBextractor*>(NULL)),
+      mTimeStamp(timeStamp), mK(static_cast<Pinhole*>(pCamera)->toK()), mK_(static_cast<Pinhole*>(pCamera)->toK_()), mDistCoef(distCoef.clone()), mbf(bf), mThDepth(thDepth),
+      mImuCalib(ImuCalib), mpImuPreintegrated(NULL),mpPrevFrame(pPrevF),mpImuPreintegratedFrame(NULL), mpReferenceKF(static_cast<KeyFrame*>(NULL)), mbIsSet(false), mbImuPreintegrated(false), mpCamera(pCamera),
+@@ -308,7 +309,7 @@
+ #ifdef REGISTER_TIMES
+     std::chrono::steady_clock::time_point time_StartExtORB = std::chrono::steady_clock::now();
+ #endif
+-    ExtractORB(0,imGray,0,1000);
++    ExtractORB(0,imGray,0,1000,allowedMask);
+ #ifdef REGISTER_TIMES
+     std::chrono::steady_clock::time_point time_EndExtORB = std::chrono::steady_clock::now();
+
+@@ -415,11 +416,12 @@
+     }
+ }
+
+-void Frame::ExtractORB(int flag, const cv::Mat &im, const int x0, const int x1)
++// PERSON_MASK_FRAME_V1
++void Frame::ExtractORB(int flag, const cv::Mat &im, const int x0, const int x1, const cv::Mat &allowedMask)
+ {
+     vector<int> vLapping = {x0,x1};
+     if(flag==0)
+-        monoLeft = (*mpORBextractorLeft)(im,cv::Mat(),mvKeys,mDescriptors,vLapping);
++        monoLeft = (*mpORBextractorLeft)(im,allowedMask,mvKeys,mDescriptors,vLapping);
+     else
+         monoRight = (*mpORBextractorRight)(im,cv::Mat(),mvKeysRight,mDescriptorsRight,vLapping);
+ }
+@@ -1056,8 +1058,8 @@
+ #ifdef REGISTER_TIMES
+     std::chrono::steady_clock::time_point time_StartExtORB = std::chrono::steady_clock::now();
+ #endif
+-    thread threadLeft(&Frame::ExtractORB,this,0,imLeft,static_cast<KannalaBrandt8*>(mpCamera)->mvLappingArea[0],static_cast<KannalaBrandt8*>(mpCamera)->mvLappingArea[1]);
+-    thread threadRight(&Frame::ExtractORB,this,1,imRight,static_cast<KannalaBrandt8*>(mpCamera2)->mvLappingArea[0],static_cast<KannalaBrandt8*>(mpCamera2)->mvLappingArea[1]);
++    thread threadLeft(&Frame::ExtractORB,this,0,imLeft,static_cast<KannalaBrandt8*>(mpCamera)->mvLappingArea[0],static_cast<KannalaBrandt8*>(mpCamera)->mvLappingArea[1],cv::Mat());
++    thread threadRight(&Frame::ExtractORB,this,1,imRight,static_cast<KannalaBrandt8*>(mpCamera2)->mvLappingArea[0],static_cast<KannalaBrandt8*>(mpCamera2)->mvLappingArea[1],cv::Mat());
+     threadLeft.join();
+     threadRight.join();
+ #ifdef REGISTER_TIMES
+diff --git a/src/Tracking.cc b/src/Tracking.cc
+--- a/src/Tracking.cc
++++ b/src/Tracking.cc
+@@ -1517,7 +1517,8 @@
+ }
+
+
+-Sophus::SE3f Tracking::GrabImageRGBD(const cv::Mat &imRGB,const cv::Mat &imD, const double &timestamp, string filename)
++// PERSON_MASK_TRACKING_V1
++Sophus::SE3f Tracking::GrabImageRGBD(const cv::Mat &imRGB,const cv::Mat &imD, const double &timestamp, string filename, const cv::Mat &allowedMask)
+ {
+     mImGray = imRGB;
+     cv::Mat imDepth = imD;
+@@ -1541,9 +1542,9 @@
+         imDepth.convertTo(imDepth,CV_32F,mDepthMapFactor);
+
+     if (mSensor == System::RGBD)
+-        mCurrentFrame = Frame(mImGray,imDepth,timestamp,mpORBextractorLeft,mpORBVocabulary,mK,mDistCoef,mbf,mThDepth,mpCamera);
++        mCurrentFrame = Frame(mImGray,imDepth,timestamp,mpORBextractorLeft,mpORBVocabulary,mK,mDistCoef,mbf,mThDepth,mpCamera,nullptr,IMU::Calib(),allowedMask);
+     else if(mSensor == System::IMU_RGBD)
+-        mCurrentFrame = Frame(mImGray,imDepth,timestamp,mpORBextractorLeft,mpORBVocabulary,mK,mDistCoef,mbf,mThDepth,mpCamera,&mLastFrame,*mpImuCalib);
++        mCurrentFrame = Frame(mImGray,imDepth,timestamp,mpORBextractorLeft,mpORBVocabulary,mK,mDistCoef,mbf,mThDepth,mpCamera,&mLastFrame,*mpImuCalib,allowedMask);
+
+
+
+@@ -1563,7 +1564,7 @@
+ }
+
+
+-Sophus::SE3f Tracking::GrabImageMonocular(const cv::Mat &im, const double &timestamp, string filename)
++Sophus::SE3f Tracking::GrabImageMonocular(const cv::Mat &im, const double &timestamp, string filename, const cv::Mat &allowedMask)
+ {
+     mImGray = im;
+     if(mImGray.channels()==3)
+@@ -1584,18 +1585,18 @@
+     if (mSensor == System::MONOCULAR)
+     {
+         if(mState==NOT_INITIALIZED || mState==NO_IMAGES_YET ||(lastID - initID) < mMaxFrames)
+-            mCurrentFrame = Frame(mImGray,timestamp,mpIniORBextractor,mpORBVocabulary,mpCamera,mDistCoef,mbf,mThDepth);
+-        else
+-            mCurrentFrame = Frame(mImGray,timestamp,mpORBextractorLeft,mpORBVocabulary,mpCamera,mDistCoef,mbf,mThDepth);
++            mCurrentFrame = Frame(mImGray,timestamp,mpIniORBextractor,mpORBVocabulary,mpCamera,mDistCoef,mbf,mThDepth,nullptr,IMU::Calib(),allowedMask);
++        else
++            mCurrentFrame = Frame(mImGray,timestamp,mpORBextractorLeft,mpORBVocabulary,mpCamera,mDistCoef,mbf,mThDepth,nullptr,IMU::Calib(),allowedMask);
+     }
+     else if(mSensor == System::IMU_MONOCULAR)
+     {
+         if(mState==NOT_INITIALIZED || mState==NO_IMAGES_YET)
+         {
+-            mCurrentFrame = Frame(mImGray,timestamp,mpIniORBextractor,mpORBVocabulary,mpCamera,mDistCoef,mbf,mThDepth,&mLastFrame,*mpImuCalib);
+-        }
+-        else
+-            mCurrentFrame = Frame(mImGray,timestamp,mpORBextractorLeft,mpORBVocabulary,mpCamera,mDistCoef,mbf,mThDepth,&mLastFrame,*mpImuCalib);
++            mCurrentFrame = Frame(mImGray,timestamp,mpIniORBextractor,mpORBVocabulary,mpCamera,mDistCoef,mbf,mThDepth,&mLastFrame,*mpImuCalib,allowedMask);
++        }
++        else
++            mCurrentFrame = Frame(mImGray,timestamp,mpORBextractorLeft,mpORBVocabulary,mpCamera,mDistCoef,mbf,mThDepth,&mLastFrame,*mpImuCalib,allowedMask);
+     }
+
+     if (mState==NO_IMAGES_YET)
+diff --git a/src/System.cc b/src/System.cc
+--- a/src/System.cc
++++ b/src/System.cc
+@@ -325,7 +325,7 @@
+     return Tcw;
+ }
+
+-Sophus::SE3f System::TrackRGBD(const cv::Mat &im, const cv::Mat &depthmap, const double &timestamp, const vector<IMU::Point>& vImuMeas, string filename)
++Sophus::SE3f System::TrackRGBD(const cv::Mat &im, const cv::Mat &depthmap, const double &timestamp, const vector<IMU::Point>& vImuMeas, string filename, const cv::Mat &allowedMask)
+ {
+     if(mSensor!=RGBD  && mSensor!=IMU_RGBD)
+     {
+@@ -343,6 +343,25 @@
+         cv::resize(depthmap,imDepthToFeed,settings_->newImSize());
+     }
+
++
++    // PERSON_MASK_SYSTEM_V1
++    cv::Mat maskToFeed;
++
++    if (!allowedMask.empty())
++    {
++        CV_Assert(allowedMask.type() == CV_8UC1);
++        CV_Assert(allowedMask.size() == im.size());
++
++        if (allowedMask.size() == imToFeed.size())
++            maskToFeed = allowedMask;
++        else
++            cv::resize(
++                allowedMask, maskToFeed,
++                imToFeed.size(), 0, 0,
++                cv::INTER_NEAREST
++            );
++    }
++
+     // Check mode change
+     {
+         unique_lock<mutex> lock(mMutexMode);
+@@ -387,7 +406,7 @@
+         for(size_t i_imu = 0; i_imu < vImuMeas.size(); i_imu++)
+             mpTracker->GrabImuData(vImuMeas[i_imu]);
+
+-    Sophus::SE3f Tcw = mpTracker->GrabImageRGBD(imToFeed,imDepthToFeed,timestamp,filename);
++    Sophus::SE3f Tcw = mpTracker->GrabImageRGBD(imToFeed,imDepthToFeed,timestamp,filename,maskToFeed);
+
+     unique_lock<mutex> lock2(mMutexState);
+     mTrackingState = mpTracker->mState;
+@@ -396,7 +415,7 @@
+     return Tcw;
+ }
+
+-Sophus::SE3f System::TrackMonocular(const cv::Mat &im, const double &timestamp, const vector<IMU::Point>& vImuMeas, string filename)
++Sophus::SE3f System::TrackMonocular(const cv::Mat &im, const double &timestamp, const vector<IMU::Point>& vImuMeas, string filename, const cv::Mat &allowedMask)
+ {
+
+     {
+@@ -418,6 +437,25 @@
+         imToFeed = resizedIm;
+     }
+
++
++    // PERSON_MASK_SYSTEM_V1
++    cv::Mat maskToFeed;
++
++    if (!allowedMask.empty())
++    {
++        CV_Assert(allowedMask.type() == CV_8UC1);
++        CV_Assert(allowedMask.size() == im.size());
++
++        if (allowedMask.size() == imToFeed.size())
++            maskToFeed = allowedMask;
++        else
++            cv::resize(
++                allowedMask, maskToFeed,
++                imToFeed.size(), 0, 0,
++                cv::INTER_NEAREST
++            );
++    }
++
+     // Check mode change
+     {
+         unique_lock<mutex> lock(mMutexMode);
+@@ -463,7 +501,7 @@
+         for(size_t i_imu = 0; i_imu < vImuMeas.size(); i_imu++)
+             mpTracker->GrabImuData(vImuMeas[i_imu]);
+
+-    Sophus::SE3f Tcw = mpTracker->GrabImageMonocular(imToFeed,timestamp,filename);
++    Sophus::SE3f Tcw = mpTracker->GrabImageMonocular(imToFeed,timestamp,filename,maskToFeed);
+
+     unique_lock<mutex> lock2(mMutexState);
+     mTrackingState = mpTracker->mState;
+diff --git a/src/ORBextractor.cc b/src/ORBextractor.cc
+--- a/src/ORBextractor.cc
++++ b/src/ORBextractor.cc
+@@ -1098,6 +1098,41 @@
+
+         vector < vector<KeyPoint> > allKeypoints;
+         ComputeKeyPointsOctTree(allKeypoints);
++
++        // PERSON_MASK_FILTER_V1
++        // Nonzero mask pixels permit keypoints.
++        // Zero pixels exclude keypoints.
++        if (!_mask.empty())
++        {
++            cv::Mat allowedMask = _mask.getMat();
++
++            CV_Assert(allowedMask.type() == CV_8UC1);
++            CV_Assert(allowedMask.size() == image.size());
++
++            for (int level = 0; level < nlevels; ++level)
++            {
++                std::vector<KeyPoint> kept;
++                kept.reserve(allKeypoints[level].size());
++
++                const float scale = mvScaleFactor[level];
++
++                for (const auto &kp : allKeypoints[level])
++                {
++                    const int x = cvFloor(kp.pt.x * scale);
++                    const int y = cvFloor(kp.pt.y * scale);
++
++                    if (x >= 0 && x < allowedMask.cols &&
++                        y >= 0 && y < allowedMask.rows &&
++                        allowedMask.at<unsigned char>(y, x) != 0)
++                    {
++                        kept.push_back(kp);
++                    }
++                }
++
++                allKeypoints[level].swap(kept);
++            }
++        }
++
+         //ComputeKeyPointsOld(allKeypoints);
+
+         Mat descriptors;
+diff --git a/src/Viewer.cc b/src/Viewer.cc
+--- a/src/Viewer.cc
++++ b/src/Viewer.cc
+@@ -1,3 +1,7 @@
++#include <opencv2/videoio.hpp>
++#include <opencv2/imgproc.hpp>
++#include <chrono>
++#include <cstdlib>
+ /**
+ * This file is part of ORB-SLAM3
+ *
+@@ -315,7 +319,43 @@
+         if(menuShowPoints)
+             mpMapDrawer->DrawMapPoints();
+
++
++        static cv::VideoWriter mapVideo, trackingVideo;
++        static bool recordingOpenAttempted = false;
++
++        static auto lastRecorded =
++            std::chrono::steady_clock::now()
++            - std::chrono::seconds(1);
++
++        const auto recordNow = std::chrono::steady_clock::now();
++
++        const bool captureFrame =
++            recordNow - lastRecorded >=
++            std::chrono::milliseconds(100);
++
++        cv::Mat recordedMap;
++
++        if (captureFrame)
++        {
++            cv::Mat mapRGB(768, 1024, CV_8UC3);
++
++            glPixelStorei(GL_PACK_ALIGNMENT, 1);
++            glReadPixels(
++                0, 0, 1024, 768,
++                GL_RGB, GL_UNSIGNED_BYTE,
++                mapRGB.data
++            );
++
++            cv::cvtColor(
++                mapRGB, recordedMap,
++                cv::COLOR_RGB2BGR
++            );
++
++            cv::flip(recordedMap, recordedMap, 0);
++        }
++
+         pangolin::FinishFrame();
++
+
+         cv::Mat toShow;
+         cv::Mat im = mpFrameDrawer->DrawFrame(trackedImageScale);
+@@ -336,6 +376,58 @@
+         }
+
+         cv::imshow("ORB-SLAM3: Current Frame",toShow);
++
++        // AUTO_RECORD_ORBSLAM_SEPARATE_V2
++        if (captureFrame && !recordedMap.empty() && !toShow.empty())
++        {
++            cv::Mat mapView, trackedView;
++
++            cv::resize(recordedMap, mapView, cv::Size(960, 540));
++            cv::resize(toShow, trackedView, cv::Size(960, 540));
++
++            if (trackedView.channels() == 1)
++                cv::cvtColor(trackedView, trackedView, cv::COLOR_GRAY2BGR);
++            else if (trackedView.channels() == 4)
++                cv::cvtColor(trackedView, trackedView, cv::COLOR_BGRA2BGR);
++
++            if (!recordingOpenAttempted)
++            {
++                recordingOpenAttempted = true;
++                const int codec =
++                    cv::VideoWriter::fourcc('m','p','4','v');
++
++                const char* configuredOutput = std::getenv("SLAM_OUTPUT_DIR");
++                const std::string recordingDirectory = configuredOutput
++                    ? configuredOutput : "person_mask_tests";
++
++                mapVideo.open(
++                    recordingDirectory + "/live_orbslam_3d_map.mp4",
++                    codec, 10.0, cv::Size(960, 540)
++                );
++
++                trackingVideo.open(
++                    recordingDirectory + "/live_orbslam_tracking.mp4",
++                    codec, 10.0, cv::Size(960, 540)
++                );
++
++                std::cerr
++                    << "3D MAP RECORDING: "
++                    << mapVideo.isOpened()
++                    << " | TRACKING RECORDING: "
++                    << trackingVideo.isOpened()
++                    << std::endl;
++            }
++
++            if (mapVideo.isOpened())
++                mapVideo.write(mapView);
++
++            if (trackingVideo.isOpened())
++                trackingVideo.write(trackedView);
++
++            lastRecorded = recordNow;
++        }
++
++
+         cv::waitKey(mT);
+
+         if(menuReset)
+diff --git a/include/LoopClosing.h b/include/LoopClosing.h
+--- a/include/LoopClosing.h
++++ b/include/LoopClosing.h
+@@ -223,7 +223,7 @@
+     bool mbFixScale;
+
+
+-    bool mnFullBAIdx;
++    int mnFullBAIdx;
+
+
+

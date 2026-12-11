@@ -1,0 +1,78 @@
+time,image,objects,classes
+2026-11-11T20:04:42.825456,detection_20261111_200442_822327.jpg,1,chair
+2026-11-11T20:04:44.665410,detection_20261111_200444_662551.jpg,1,chair
+2026-11-11T20:04:45.698015,detection_20261111_200445_695193.jpg,1,chair
+2026-11-11T20:04:46.918954,detection_20261111_200446_916073.jpg,1,chair
+2026-11-11T20:04:47.929772,detection_20261111_200447_926925.jpg,1,chair
+2026-11-11T20:04:48.935478,detection_20261111_200448_932613.jpg,1,chair
+2026-11-11T20:04:49.944788,detection_20261111_200449_942137.jpg,1,chair
+2026-11-11T20:04:50.068351,detection_20261111_200450_065523.jpg,1,laptop
+2026-11-11T20:04:50.854829,detection_20261111_200450_851335.jpg,1,tv
+2026-11-11T20:04:51.252766,detection_20261111_200451_247673.jpg,4,"laptop, laptop, laptop, keyboard"
+2026-11-11T20:04:52.083678,detection_20261111_200452_079805.jpg,4,"tv, laptop, keyboard, book"
+2026-11-11T20:04:52.824532,detection_20261111_200452_820778.jpg,5,"laptop, mouse, tv, keyboard, keyboard"
+2026-11-11T20:04:53.853697,detection_20261111_200453_849454.jpg,7,"laptop, mouse, tv, keyboard, keyboard, keyboard, tv"
+2026-11-11T20:04:54.552800,detection_20261111_200454_548622.jpg,9,"laptop, tv, mouse, keyboard, book, book, book, keyboard, bottle"
+2026-11-11T20:04:55.560724,detection_20261111_200455_556783.jpg,8,"laptop, tv, mouse, keyboard, bottle, book, book, book"
+2026-11-11T20:04:56.589354,detection_20261111_200456_585021.jpg,9,"laptop, mouse, tv, keyboard, bottle, book, book, book, keyboard"
+2026-11-11T20:04:57.612997,detection_20261111_200457_608437.jpg,10,"laptop, tv, mouse, keyboard, bottle, keyboard, book, book, book, keyboard"
+2026-11-11T20:04:58.651990,detection_20261111_200458_647664.jpg,10,"laptop, tv, mouse, bottle, book, keyboard, book, book, keyboard, keyboard"
+2026-11-11T20:04:59.690549,detection_20261111_200459_686352.jpg,9,"tv, laptop, mouse, keyboard, bottle, book, book, book, keyboard"
+2026-11-11T20:05:00.703572,detection_20261111_200500_698920.jpg,8,"tv, laptop, mouse, keyboard, book, keyboard, book, book"
+2026-11-11T20:05:01.713405,detection_20261111_200501_708973.jpg,8,"tv, laptop, mouse, keyboard, book, book, book, bottle"
+2026-11-11T20:05:02.742176,detection_20261111_200502_737977.jpg,9,"tv, laptop, mouse, bottle, book, book, book, keyboard, keyboard"
+2026-11-11T20:05:03.761422,detection_20261111_200503_757122.jpg,9,"laptop, mouse, tv, book, book, book, keyboard, bottle, keyboard"
+2026-11-11T20:05:04.786282,detection_20261111_200504_781952.jpg,10,"laptop, tv, mouse, keyboard, keyboard, book, bottle, keyboard, book, book"
+2026-11-11T20:05:05.821132,detection_20261111_200505_816769.jpg,9,"laptop, tv, mouse, keyboard, book, bottle, book, book, keyboard"
+2026-11-11T20:05:06.857260,detection_20261111_200506_852734.jpg,9,"tv, laptop, mouse, book, bottle, keyboard, keyboard, book, book"
+2026-11-11T20:05:07.887261,detection_20261111_200507_882978.jpg,10,"laptop, tv, mouse, keyboard, book, book, book, bottle, keyboard, keyboard"
+2026-11-11T20:05:08.924976,detection_20261111_200508_921103.jpg,6,"tv, mouse, laptop, keyboard, keyboard, tv"
+2026-11-11T20:05:09.941862,detection_20261111_200509_938127.jpg,7,"mouse, keyboard, tv, tv, keyboard, laptop, mouse"
+2026-11-11T20:05:10.985536,detection_20261111_200510_982234.jpg,5,"tv, keyboard, chair, tv, mouse"
+2026-11-11T20:05:11.994490,detection_20261111_200511_990681.jpg,6,"tv, chair, chair, keyboard, keyboard, chair"
+2026-11-11T20:05:13.007189,detection_20261111_200513_002947.jpg,7,"tv, keyboard, chair, chair, keyboard, bottle, chair"
+2026-11-11T20:05:14.014556,detection_20261111_200514_010382.jpg,7,"keyboard, tv, chair, keyboard, chair, chair, bottle"
+2026-11-11T20:05:15.036941,detection_20261111_200515_033421.jpg,6,"keyboard, tv, chair, chair, bottle, mouse"
+2026-11-11T20:05:16.072349,detection_20261111_200516_067892.jpg,7,"keyboard, tv, chair, bottle, chair, tv, keyboard"
+2026-11-11T20:05:17.106607,detection_20261111_200517_103764.jpg,4,"tv, chair, mouse, keyboard"
+2026-11-11T20:05:18.112601,detection_20261111_200518_110308.jpg,2,"tv, tv"
+2026-11-11T20:05:19.117349,detection_20261111_200519_115121.jpg,1,tv
+2026-11-11T20:05:20.168633,detection_20261111_200520_165923.jpg,2,"tv, tv"
+2026-11-11T20:05:21.177403,detection_20261111_200521_175170.jpg,2,"tv, tv"
+2026-11-11T20:05:22.191651,detection_20261111_200522_189366.jpg,2,"tv, tv"
+2026-11-11T20:05:23.215236,detection_20261111_200523_213144.jpg,1,tv
+2026-11-11T20:05:24.489353,detection_20261111_200524_487454.jpg,1,laptop
+2026-11-11T20:05:25.504172,detection_20261111_200525_501427.jpg,3,"laptop, tv, tv"
+2026-11-11T20:05:25.582353,detection_20261111_200525_579645.jpg,3,"tv, tv, backpack"
+2026-11-11T20:05:26.612051,detection_20261111_200526_608741.jpg,3,"laptop, tv, keyboard"
+2026-11-11T20:05:27.618784,detection_20261111_200527_614979.jpg,6,"laptop, tv, book, keyboard, book, book"
+2026-11-11T20:05:28.639313,detection_20261111_200528_637038.jpg,1,bottle
+2026-11-11T20:05:29.662830,detection_20261111_200529_658529.jpg,10,"laptop, tv, bottle, keyboard, mouse, book, book, keyboard, book, keyboard"
+2026-11-11T20:05:30.663801,detection_20261111_200530_659572.jpg,8,"laptop, tv, keyboard, bottle, book, book, book, mouse"
+2026-11-11T20:05:31.705602,detection_20261111_200531_701539.jpg,6,"tv, laptop, keyboard, bottle, book, book"
+2026-11-11T20:05:33.940517,detection_20261111_200533_936432.jpg,5,"mouse, laptop, tv, keyboard, bottle"
+2026-11-11T20:05:34.946636,detection_20261111_200534_942712.jpg,5,"mouse, laptop, keyboard, tv, keyboard"
+2026-11-11T20:05:35.976294,detection_20261111_200535_971556.jpg,6,"laptop, mouse, keyboard, tv, book, keyboard"
+2026-11-11T20:05:36.980397,detection_20261111_200536_976384.jpg,6,"laptop, mouse, keyboard, tv, keyboard, book"
+2026-11-11T20:05:38.016978,detection_20261111_200538_012076.jpg,7,"laptop, mouse, tv, keyboard, keyboard, book, keyboard"
+2026-11-11T20:05:39.023375,detection_20261111_200539_019363.jpg,5,"mouse, keyboard, tv, tv, mouse"
+2026-11-11T20:05:40.096363,detection_20261111_200540_093750.jpg,1,tv
+2026-11-11T20:05:41.088965,detection_20261111_200541_086874.jpg,1,person
+2026-11-11T20:05:42.095553,detection_20261111_200542_092398.jpg,1,person
+2026-11-11T20:05:43.122988,detection_20261111_200543_120007.jpg,1,person
+2026-11-11T20:05:44.152457,detection_20261111_200544_149421.jpg,1,person
+2026-11-11T20:05:45.174276,detection_20261111_200545_171047.jpg,2,"person, bottle"
+2026-11-11T20:05:46.174908,detection_20261111_200546_172011.jpg,1,person
+2026-11-11T20:05:47.185243,detection_20261111_200547_182080.jpg,1,person
+2026-11-11T20:05:48.227919,detection_20261111_200548_224765.jpg,1,person
+2026-11-11T20:05:49.239828,detection_20261111_200549_236742.jpg,1,person
+2026-11-11T20:05:50.249164,detection_20261111_200550_245110.jpg,2,"person, person"
+2026-11-11T20:05:51.277941,detection_20261111_200551_275015.jpg,1,person
+2026-11-11T20:05:52.311423,detection_20261111_200552_308402.jpg,1,person
+2026-11-11T20:05:53.339549,detection_20261111_200553_336427.jpg,1,person
+2026-11-11T20:05:54.352516,detection_20261111_200554_348334.jpg,1,person
+2026-11-11T20:05:55.364051,detection_20261111_200555_361032.jpg,1,person
+2026-11-11T20:05:56.380852,detection_20261111_200556_378284.jpg,1,person
+2026-11-11T20:05:57.388654,detection_20261111_200557_386302.jpg,1,person
+2026-11-11T20:05:58.432286,detection_20261111_200558_427898.jpg,4,"laptop, tv, keyboard, keyboard"
+2026-11-11T20:05:59.443755,detection_20261111_200559_439489.jpg,3,"laptop, keyboard, tv"

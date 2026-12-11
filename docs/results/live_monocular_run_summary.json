@@ -1,0 +1,119 @@
+{
+  "source": "Local November 2026 Android IP Webcam demonstration recordings and keyframe export",
+  "source_directory": "~/slam_data/ORB_SLAM3_person_mask_dev/person_mask_tests",
+  "model": "YOLO26s-seg",
+  "modality": "monocular color",
+  "person_exclusion": {
+    "class_name": "person",
+    "dilation_kernel_pixels": [
+      9,
+      9
+    ],
+    "allowed_mask_zero": "excluded",
+    "allowed_mask_255": "allowed"
+  },
+  "video_files": [
+    {
+      "source_filename": "live_yolo_detection.mp4",
+      "sha256": "08921eaf0ad17a48660283fef6bb72e93dd61785a18ecb5fa241db0d3b7fdec5",
+      "bytes": 46895614,
+      "width": 960,
+      "height": 540,
+      "nominal_fps": 10.0,
+      "container_frames": 1281,
+      "decoded_frames": 1281,
+      "encoded_duration_s": 128.1,
+      "file_modified_utc": "2026-11-28T08:51:38.393161+00:00"
+    },
+    {
+      "source_filename": "live_slam_input_preview.mp4",
+      "sha256": "f9c8aa2f4629a947019b3582377a50b82e2b5b4c05ca11e7e4d46018c33d76c6",
+      "bytes": 37248235,
+      "width": 960,
+      "height": 540,
+      "nominal_fps": 10.0,
+      "container_frames": 1281,
+      "decoded_frames": 1281,
+      "encoded_duration_s": 128.1,
+      "file_modified_utc": "2026-11-28T08:51:38.393161+00:00"
+    },
+    {
+      "source_filename": "live_orbslam_tracking.mp4",
+      "sha256": "e94bd9d5692509206426d703b0a23ff581b5e82f29c753c17a344184f1b97756",
+      "bytes": 21340397,
+      "width": 960,
+      "height": 540,
+      "nominal_fps": 10.0,
+      "container_frames": 622,
+      "decoded_frames": 622,
+      "encoded_duration_s": 62.2,
+      "file_modified_utc": "2026-11-28T08:51:38.397161+00:00"
+    },
+    {
+      "source_filename": "live_orbslam_3d_map.mp4",
+      "sha256": "29e8f67f813193868c018ad13f5b8c2ae72b23aa114fe4b91052a0c7effbb0aa",
+      "bytes": 4194128,
+      "width": 960,
+      "height": 540,
+      "nominal_fps": 10.0,
+      "container_frames": 622,
+      "decoded_frames": 622,
+      "encoded_duration_s": 62.2,
+      "file_modified_utc": "2026-11-28T08:51:38.401161+00:00"
+    }
+  ],
+  "keyframes": {
+    "source_filename": "live_keyframes_tum.txt",
+    "sha256": "d33cf466ccb1617100625c62e4c40d01c6766c578df373af4edf7eb01b188331",
+    "saved_rows": 50,
+    "first_timestamp_s": 2.573425,
+    "last_timestamp_s": 81.243202,
+    "timestamp_span_s": 78.669777,
+    "timestamp_order_strictly_increasing": true
+  },
+  "preview": {
+    "path": "docs/images/live_masked_slam.jpg",
+    "selection": [
+      {
+        "source_filename": "live_yolo_detection.mp4",
+        "zero_based_frame_index": 1190
+      },
+      {
+        "source_filename": "live_slam_input_preview.mp4",
+        "zero_based_frame_index": 1190
+      },
+      {
+        "source_filename": "live_orbslam_tracking.mp4",
+        "zero_based_frame_index": 90
+      },
+      {
+        "source_filename": "live_orbslam_3d_map.mp4",
+        "zero_based_frame_index": 311
+      }
+    ],
+    "panels_synchronized": false
+  },
+  "validation_preview": {
+    "path": "docs/images/person_mask_validation.jpg",
+    "source_filename": "compare_frame_20_074s.jpg",
+    "method": "OpenCV ORB feature exclusion using a predicted person mask",
+    "frame": "frame_20_074s.png",
+    "before_raw_keypoints": 152,
+    "before_keypoints_inside_excluded_region": 125,
+    "after_keypoints": 24,
+    "after_keypoints_inside_excluded_region": 0,
+    "source_sha256": "b2567bf82b1f1dee07d71b9c5b4dfc7a474428178f77c838cd293e41fea37801"
+  },
+  "observations": [
+    "Saved video frames show person masks, masked-region visualization, live C++ feature tracking and a sparse map viewer.",
+    "Tracking viewer examples show multiple maps and periods with zero active keyframes and map points.",
+    "The video recording loops have different frame counts and encoded durations."
+  ],
+  "limitations": [
+    "Encoded duration and nominal frame rate do not measure wall-clock processing FPS.",
+    "Python and C++ recordings lack common per-frame timestamps and cannot be treated as synchronized.",
+    "Phone camera intrinsics are preliminary settings.",
+    "Keyframe coordinates have unvalidated monocular scale and coordinate-frame continuity.",
+    "No ground-truth live trajectory or map-accuracy evaluation is available."
+  ]
+}
